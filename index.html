@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Çiçekler Yasak, Sevmek Değil... ❤️</title>
+    <style>
+        :root {
+            --bg-emerald-deep: #06140e;
+            --bg-emerald-mid: #0d281c;
+            --bg-velvet-bordeaux: #230912;
+            --card-surface: rgba(12, 33, 23, 0.84);
+            --gold-primary: #e5c374;
+            --gold-bright: #faeaBE;
+            --gold-border: rgba(229, 195, 116, 0.36);
+            --kokina-crimson: #d81b34;
+            --kokina-glow: #ff2e4c;
+            --text-cream: #fcf9f2;
+            --text-soft: #cddbd2;
+            --font-serif: Georgia, 'Times New Roman', Times, serif;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background:
+                radial-gradient(circle at 50% 15%, rgba(22, 68, 46, 0.85) 0%, transparent 55%),
+                radial-gradient(circle at 85% 85%, rgba(64, 14, 29, 0.65) 0%, transparent 55%),
+                linear-gradient(165deg, var(--bg-emerald-mid) 0%, var(--bg-emerald-deep) 55%, var(--bg-velvet-bordeaux) 100%);
+            color: var(--text-cream);
+            font-family: var(--font-sans);
+            line-height: 1.6;
+        }
+
+        #ambientCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .page-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 620px;
+            margin: 0 auto;
+            padding: 20px 16px 64px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .top-nav {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .soul-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(229, 195, 116, 0.12);
+            border: 1px solid var(--gold-border);
+            color: var(--gold-bright);
+            font-size: 0.78rem;
+            letter-spacing: 0.4px;
+        }
+
+        .hero-section {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .hero-title {
+            font-family: var(--font-serif);
+            font-size: clamp(1.55rem, 5.2vw, 2.25rem);
+            font-weight: 400;
+            color: var(--gold-bright);
+            text-shadow: 0 3px 16px rgba(229, 195, 116, 0.28);
+            letter-spacing: 0.3px;
+        }
+
+        .music-player-card {
+            width: 100%;
+            background: linear-gradient(155deg, rgba(16, 42, 30, 0.92), rgba(26, 9, 16, 0.92));
+            border: 1px solid rgba(229, 195, 116, 0.48);
+            border-radius: 24px;
+            padding: 16px;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
+            margin-bottom: 14px;
+        }
+
+        .swipe-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 5;
+            max-height: 460px;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(229, 195, 116, 0.32);
+            background: #08150f;
+            touch-action: pan-y;
+            user-select: none;
+            cursor: grab;
+        }
+
+        .swipe-stage:active {
+            cursor: grabbing;
+        }
+
+        .track-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
+            background: #08150f;
+            display: block;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .swipe-stage.is-transitioning .track-image {
+            opacity: 0.4;
+            transform: scale(0.985);
+        }
+
+        .image-placeholder {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            background: radial-gradient(circle at 50% 35%, rgba(216, 27, 52, 0.22), rgba(8, 22, 16, 0.96));
+        }
+
+        .image-placeholder.visible {
+            display: flex;
+        }
+
+        .placeholder-index {
+            font-size: 0.78rem;
+            color: var(--gold-primary);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .placeholder-title {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            color: var(--gold-bright);
+            margin-bottom: 4px;
+        }
+
+        .placeholder-artist {
+            font-size: 0.95rem;
+            color: var(--text-cream);
+            margin-bottom: 10px;
+        }
+
+        .placeholder-hint {
+            font-size: 0.78rem;
+            color: var(--text-soft);
+            opacity: 0.85;
+        }
+
+        .track-overlay {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 28px 14px 12px;
+            background: linear-gradient(to top, rgba(6, 14, 10, 0.94) 0%, rgba(6, 14, 10, 0.58) 65%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .track-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .track-artist {
+            font-weight: 600;
+            font-size: 0.98rem;
+            color: var(--gold-bright);
+        }
+
+        .track-song {
+            font-size: 0.88rem;
+            color: var(--text-cream);
+            opacity: 0.92;
+        }
+
+        .track-counter {
+            font-size: 0.75rem;
+            color: var(--gold-primary);
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(229, 195, 116, 0.35);
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .controls-panel {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .seek-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.78rem;
+            color: var(--gold-primary);
+        }
+
+        .time-label {
+            min-width: 38px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .seek-bar {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(229, 195, 116, 0.24);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .seek-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--gold-bright);
+            border: 2px solid var(--kokina-crimson);
+            box-shadow: 0 0 8px rgba(250, 234, 190, 0.6);
+            cursor: pointer;
+        }
+
+        .seek-bar::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--gold-bright);
+            border: 2px solid var(--kokina-crimson);
+            box-shadow: 0 0 8px rgba(250, 234, 190, 0.6);
+            cursor: pointer;
+        }
+
+        .transport-bar {
+            display: grid;
+            grid-template-columns: 38px 1fr 38px;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(8, 22, 16, 0.78);
+            border: 1px solid rgba(229, 195, 116, 0.28);
+        }
+
+        .transport-center {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .side-step-btn {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 50%;
+            border: 1px solid rgba(229, 195, 116, 0.28);
+            background: rgba(229, 195, 116, 0.08);
+            color: var(--gold-bright);
+            font-size: 0.98rem;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.18s ease, transform 0.14s ease;
+        }
+
+        .side-step-btn:hover {
+            background: rgba(229, 195, 116, 0.18);
+        }
+
+        .side-step-btn:active {
+            transform: scale(0.94);
+        }
+
+        .play-toggle-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 1px solid rgba(250, 234, 190, 0.65);
+            background: linear-gradient(145deg, var(--kokina-glow), #96081c);
+            color: #ffffff;
+            font-size: 1.05rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(216, 27, 52, 0.42);
+            transition: transform 0.14s ease;
+        }
+
+        .play-toggle-btn:active {
+            transform: scale(0.94);
+        }
+
+        .playlist-open-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid rgba(229, 195, 116, 0.35);
+            background: rgba(229, 195, 116, 0.12);
+            color: var(--gold-bright);
+            font-size: 1rem;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.18s ease, transform 0.14s ease;
+        }
+
+        .playlist-open-btn:hover {
+            background: rgba(229, 195, 116, 0.22);
+        }
+
+        .playlist-open-btn:active {
+            transform: scale(0.94);
+        }
+
+        .playlist-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.62);
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .playlist-backdrop.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .playlist-drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: min(88vw, 360px);
+            height: 100vh;
+            background: linear-gradient(165deg, rgba(12, 32, 22, 0.98), rgba(24, 8, 15, 0.98));
+            border-left: 1px solid rgba(229, 195, 116, 0.42);
+            box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .playlist-drawer.is-open {
+            transform: translateX(0);
+        }
+
+        .playlist-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 16px 14px;
+            border-bottom: 1px solid rgba(229, 195, 116, 0.22);
+        }
+
+        .playlist-title-wrap {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .playlist-title {
+            font-family: var(--font-serif);
+            font-size: 1.08rem;
+            color: var(--gold-bright);
+        }
+
+        .playlist-subtitle {
+            font-size: 0.74rem;
+            color: var(--text-soft);
+        }
+
+        .playlist-close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(229, 195, 116, 0.3);
+            background: rgba(229, 195, 116, 0.08);
+            color: var(--gold-bright);
+            font-size: 1rem;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .playlist-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 10px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .playlist-row {
+            width: 100%;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .playlist-row:hover {
+            background: rgba(229, 195, 116, 0.09);
+        }
+
+        .playlist-row.is-active {
+            background: rgba(216, 27, 52, 0.22);
+            border-color: rgba(229, 195, 116, 0.45);
+        }
+
+        .playlist-num {
+            width: 24px;
+            font-size: 0.76rem;
+            color: var(--gold-primary);
+            text-align: center;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .playlist-row.is-active .playlist-num {
+            color: var(--kokina-glow);
+            font-weight: 700;
+        }
+
+        .playlist-track-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .playlist-track-song {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-cream);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .playlist-row.is-active .playlist-track-song {
+            color: var(--gold-bright);
+        }
+
+        .playlist-track-artist {
+            font-size: 0.76rem;
+            color: var(--text-soft);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .playlist-state-icon {
+            font-size: 0.82rem;
+            color: var(--gold-primary);
+            flex-shrink: 0;
+        }
+
+        .bouquet-stage {
+            position: relative;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 6px 0 22px;
+            user-select: none;
+        }
+
+        .bouquet-halo {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(216, 27, 52, 0.28) 0%, rgba(229, 195, 116, 0.14) 45%, transparent 72%);
+            filter: blur(18px);
+            pointer-events: none;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .bouquet-stage.is-glowing .bouquet-halo {
+            transform: translate(-50%, -50%) scale(1.28);
+            opacity: 1;
+        }
+
+        .bouquet-trigger {
+            position: relative;
+            z-index: 6;
+            width: 300px;
+            max-width: 84vw;
+            cursor: pointer;
+            touch-action: manipulation;
+            transform-origin: bottom center;
+            animation: idleBreeze 5.2s ease-in-out infinite;
+            transition: filter 0.25s ease;
+        }
+
+        .bouquet-trigger:hover {
+            filter: drop-shadow(0 0 18px rgba(255, 46, 76, 0.36));
+        }
+
+        .bouquet-trigger.pop-anim {
+            animation: bouquetCelebration 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 0 24px rgba(255, 70, 95, 0.55));
+        }
+
+        @keyframes idleBreeze {
+            0%, 100% { transform: rotate(-1.6deg); }
+            50% { transform: rotate(1.6deg); }
+        }
+
+        @keyframes bouquetCelebration {
+            0% { transform: scale(1) rotate(0deg); }
+            35% { transform: scale(1.08) rotate(-2.2deg); }
+            70% { transform: scale(0.97) rotate(1.6deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .romantic-card {
+            width: 100%;
+            background: var(--card-surface);
+            border: 1px solid var(--gold-border);
+            border-radius: 24px;
+            padding: 24px 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.46);
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .romantic-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 16%;
+            right: 16%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
+            opacity: 0.75;
+        }
+
+        .letter-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .letter-recipient {
+            font-family: var(--font-serif);
+            font-size: 1.45rem;
+            font-weight: 400;
+            color: var(--gold-bright);
+        }
+
+        .wax-seal {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, var(--kokina-glow), #8c091c);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            box-shadow: 0 4px 14px rgba(216, 27, 52, 0.5);
+        }
+
+        .letter-text {
+            font-family: var(--font-serif);
+            font-size: 1.03rem;
+            line-height: 1.78;
+            color: #f6f1e7;
+            white-space: pre-line;
+            margin-bottom: 16px;
+        }
+
+        .letter-bottom {
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid rgba(229, 195, 116, 0.2);
+            padding-top: 12px;
+        }
+
+        .letter-signature {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-size: 1.06rem;
+            color: var(--gold-primary);
+        }
+
+        .legend-box {
+            width: 100%;
+            background: rgba(11, 29, 20, 0.78);
+            border: 1px solid rgba(229, 195, 116, 0.28);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .legend-btn {
+            width: 100%;
+            padding: 15px 20px;
+            background: transparent;
+            border: none;
+            color: var(--gold-bright);
+            font-family: var(--font-serif);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .legend-arrow {
+            color: var(--gold-primary);
+            font-size: 0.85rem;
+            transition: transform 0.3s ease;
+        }
+
+        .legend-box.is-open .legend-arrow {
+            transform: rotate(180deg);
+        }
+
+        .legend-body {
+            max-height: 0;
+            overflow: hidden;
+            padding: 0 20px;
+            font-size: 0.91rem;
+            color: var(--text-soft);
+            line-height: 1.7;
+            transition: max-height 0.38s ease, padding 0.38s ease;
+        }
+
+        .legend-box.is-open .legend-body {
+            max-height: 300px;
+            padding: 0 20px 18px;
+        }
+
+        .flying-particle {
+            position: fixed;
+            left: 0;
+            top: 0;
+            pointer-events: none;
+            z-index: 9999;
+            user-select: none;
+            will-change: transform, opacity;
+            animation: particleBurst var(--dur, 1.3s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes particleBurst {
+            0% {
+                opacity: 1;
+                transform: translate3d(var(--x0), var(--y0), 0) scale(0.35) rotate(0deg);
+            }
+            22% {
+                opacity: 1;
+                transform: translate3d(calc(var(--x0) + var(--dx) * 0.32), calc(var(--y0) + var(--dy) * 0.32 - 24px), 0) scale(1.18) rotate(calc(var(--rot) * 0.35));
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(calc(var(--x0) + var(--dx)), calc(var(--y0) + var(--dy) + 55px), 0) scale(0.55) rotate(var(--rot));
+            }
+        }
+
+        @media (max-width: 420px) {
+            .bouquet-trigger { width: 255px; }
+            .romantic-card { padding: 20px 16px; }
+            .track-artist { font-size: 0.9rem; }
+            .side-step-btn, .playlist-open-btn { width: 35px; height: 35px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="ambientCanvas"></canvas>
+
+    <div class="playlist-backdrop" id="playlistBackdrop"></div>
+
+    <aside class="playlist-drawer" id="playlistDrawer" aria-label="Şarkı Listesi">
+        <div class="playlist-header">
+            <div class="playlist-title-wrap">
+                <span class="playlist-title">Çalma Listesi</span>
+                <span class="playlist-subtitle">30 parça · Seçince otomatik çalar</span>
+            </div>
+            <button type="button" class="playlist-close-btn" id="playlistCloseBtn" aria-label="Listeyi kapat">✕</button>
+        </div>
+        <div class="playlist-items" id="playlistItems"></div>
+    </aside>
+
+    <main class="page-container">
+        <header class="top-nav">
+            <span class="soul-badge">🤍 Ruhuma Özel Yeni Yıl Çiçeği</span>
+        </header>
+
+        <section class="hero-section">
+            <h1 class="hero-title" id="heroTitleDisplay">Çiçekler Yasak, Sevmek Değil... ❤️</h1>
+        </section>
+
+        <section class="music-player-card" id="musicPlayerCard" aria-label="Görsel ve Şarkı Oynatıcı">
+            <div class="swipe-stage" id="swipeStage">
+                <img id="trackImage" class="track-image" src="" alt="Şarkı görseli">
+                <div class="image-placeholder" id="imagePlaceholder">
+                    <div class="placeholder-index" id="placeholderIndex">GÖRSEL 1 / 30</div>
+                    <div class="placeholder-title" id="placeholderSong">Sil Baştan</div>
+                    <div class="placeholder-artist" id="placeholderArtist">Şebnem Ferah</div>
+                    <div class="placeholder-hint">Kendi görselini eklemek için kodda <code>image</code> satırına dosya yolunu yaz</div>
+                </div>
+                <div class="track-overlay">
+                    <div class="track-meta-row">
+                        <div>
+                            <div class="track-artist" id="trackArtist">Şebnem Ferah</div>
+                            <div class="track-song" id="trackSong">Sil Baştan</div>
+                        </div>
+                        <span class="track-counter" id="trackCounter">1 / 30</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <div class="seek-row">
+                    <span class="time-label" id="currentTimeLabel">0:00</span>
+                    <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0" step="0.1" aria-label="Şarkı ilerletme çubuğu">
+                    <span class="time-label" id="durationLabel">0:00</span>
+                </div>
+
+                <div class="transport-bar">
+                    <span aria-hidden="true"></span>
+                    <div class="transport-center">
+                        <button type="button" class="side-step-btn prev-step" id="prevBtn" aria-label="Önceki şarkı">⏮</button>
+                        <button type="button" class="play-toggle-btn" id="playPauseBtn" aria-label="Oynat veya duraklat">▶</button>
+                        <button type="button" class="side-step-btn next-step" id="nextBtn" aria-label="Sonraki şarkı">⏭</button>
+                    </div>
+                    <button type="button" class="playlist-open-btn" id="playlistOpenBtn" aria-label="Şarkı listesini aç">☰</button>
+                </div>
+            </div>
+
+            <audio id="audioPlayer" preload="auto" playsinline></audio>
+        </section>
+
+        <section class="bouquet-stage" id="bouquetStage">
+            <div class="bouquet-halo"></div>
+
+            <div class="bouquet-trigger" id="bouquetTrigger" role="button" tabindex="0" aria-label="Kokina buketine dokun">
+                <svg id="kokinaSvg" viewBox="0 0 360 390" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="berryCrimson" cx="35%" cy="30%" r="65%">
+                            <stop offset="0%" stop-color="#ff758a"/>
+                            <stop offset="38%" stop-color="#e3122d"/>
+                            <stop offset="84%" stop-color="#8f0619"/>
+                            <stop offset="100%" stop-color="#57020e"/>
+                        </radialGradient>
+
+                        <linearGradient id="leafEmeraldDark" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#1e5939"/>
+                            <stop offset="60%" stop-color="#103823"/>
+                            <stop offset="100%" stop-color="#071f13"/>
+                        </linearGradient>
+
+                        <linearGradient id="leafEmeraldLight" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#2f7d52"/>
+                            <stop offset="65%" stop-color="#164a2e"/>
+                            <stop offset="100%" stop-color="#0a2918"/>
+                        </linearGradient>
+
+                        <linearGradient id="velvetRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#db1d36"/>
+                            <stop offset="50%" stop-color="#9c0d21"/>
+                            <stop offset="100%" stop-color="#660513"/>
+                        </linearGradient>
+
+                        <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#c9a24b"/>
+                            <stop offset="50%" stop-color="#fae6ad"/>
+                            <stop offset="100%" stop-color="#b88e35"/>
+                        </linearGradient>
+
+                        <filter id="bouquetShadow" x="-15%" y="-15%" width="130%" height="130%">
+                            <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#000000" flood-opacity="0.48"/>
+                        </filter>
+                    </defs>
+
+                    <g filter="url(#bouquetShadow)">
+                        <g stroke="#1a472e" stroke-width="5" stroke-linecap="round">
+                            <line x1="180" y1="265" x2="152" y2="365"/>
+                            <line x1="180" y1="265" x2="172" y2="372"/>
+                            <line x1="180" y1="265" x2="188" y2="372"/>
+                            <line x1="180" y1="265" x2="208" y2="365"/>
+                        </g>
+
+                        <g stroke="#153d27" stroke-width="3.5" fill="none" stroke-linecap="round">
+                            <path d="M180 265 Q125 190 88 105"/>
+                            <path d="M180 265 Q155 165 142 68"/>
+                            <path d="M180 265 Q205 165 218 68"/>
+                            <path d="M180 265 Q235 190 272 105"/>
+                            <path d="M180 265 Q105 215 62 168"/>
+                            <path d="M180 265 Q255 215 298 168"/>
+                            <path d="M180 265 L180 52"/>
+                        </g>
+
+                        <g>
+                            <path d="M88 105 C72 95 66 78 75 65 C88 73 95 90 88 105 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M104 138 C82 132 68 118 72 102 C88 107 101 122 104 138 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M108 136 C118 116 134 105 148 112 C142 128 125 138 108 136 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M128 178 C104 176 86 164 88 146 C106 149 122 162 128 178 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M132 176 C142 156 158 145 174 152 C166 168 149 178 132 176 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M62 168 C42 165 30 152 35 136 C50 140 61 153 62 168 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M105 205 C80 208 62 198 62 180 C80 180 97 190 105 205 Z" fill="url(#leafEmeraldDark)"/>
+
+                            <path d="M180 52 C170 35 173 16 180 8 C187 16 190 35 180 52 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M142 68 C126 56 122 38 132 25 C144 35 149 52 142 68 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M218 68 C234 56 238 38 228 25 C216 35 211 52 218 68 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M180 96 C160 84 152 66 162 50 C175 60 182 78 180 96 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M180 96 C200 84 208 66 198 50 C185 60 178 78 180 96 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M180 142 C156 132 146 112 156 96 C171 106 180 124 180 142 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M180 142 C204 132 214 112 204 96 C189 106 180 124 180 142 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M180 192 C154 182 144 162 155 145 C171 156 180 174 180 192 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M180 192 C206 182 216 162 205 145 C189 156 180 174 180 192 Z" fill="url(#leafEmeraldLight)"/>
+
+                            <path d="M272 105 C288 95 294 78 285 65 C272 73 265 90 272 105 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M256 138 C278 132 292 118 288 102 C272 107 259 122 256 138 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M252 136 C242 116 226 105 212 112 C218 128 235 138 252 136 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M232 178 C256 176 274 164 272 146 C254 149 238 162 232 178 Z" fill="url(#leafEmeraldDark)"/>
+                            <path d="M228 176 C218 156 202 145 186 152 C194 168 211 178 228 176 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M298 168 C318 165 330 152 325 136 C310 140 299 153 298 168 Z" fill="url(#leafEmeraldLight)"/>
+                            <path d="M255 205 C280 208 298 198 298 180 C280 180 263 190 255 205 Z" fill="url(#leafEmeraldDark)"/>
+                        </g>
+
+                        <g stroke="#42a36d" stroke-width="0.9" opacity="0.55">
+                            <line x1="180" y1="52" x2="180" y2="16"/>
+                            <line x1="88" y1="105" x2="77" y2="73"/>
+                            <line x1="272" y1="105" x2="283" y2="73"/>
+                            <line x1="128" y1="178" x2="96" y2="152"/>
+                            <line x1="232" y1="178" x2="264" y2="152"/>
+                        </g>
+
+                        <g>
+                            <circle cx="180" cy="78" r="10.5" fill="url(#berryCrimson)"/>
+                            <circle cx="176.5" cy="74.5" r="2.8" fill="#ffffff" opacity="0.78"/>
+                            <circle cx="169" cy="89" r="9.5" fill="url(#berryCrimson)"/>
+                            <circle cx="166" cy="86" r="2.4" fill="#ffffff" opacity="0.72"/>
+                            <circle cx="191" cy="89" r="9.5" fill="url(#berryCrimson)"/>
+                            <circle cx="188" cy="86" r="2.4" fill="#ffffff" opacity="0.72"/>
+
+                            <circle cx="136" cy="86" r="9.5" fill="url(#berryCrimson)"/>
+                            <circle cx="133" cy="83" r="2.4" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="126" cy="98" r="8.5" fill="url(#berryCrimson)"/>
+                            <circle cx="123.5" cy="95.5" r="2.1" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="146" cy="99" r="8.5" fill="url(#berryCrimson)"/>
+                            <circle cx="143.5" cy="96.5" r="2.1" fill="#ffffff" opacity="0.7"/>
+
+                            <circle cx="224" cy="86" r="9.5" fill="url(#berryCrimson)"/>
+                            <circle cx="221" cy="83" r="2.4" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="234" cy="98" r="8.5" fill="url(#berryCrimson)"/>
+                            <circle cx="231.5" cy="95.5" r="2.1" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="214" cy="99" r="8.5" fill="url(#berryCrimson)"/>
+                            <circle cx="211.5" cy="96.5" r="2.1" fill="#ffffff" opacity="0.7"/>
+
+                            <circle cx="96" cy="126" r="10" fill="url(#berryCrimson)"/>
+                            <circle cx="93" cy="123" r="2.6" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="85" cy="139" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="82.5" cy="136.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="107" cy="140" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="104.5" cy="137.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+
+                            <circle cx="264" cy="126" r="10" fill="url(#berryCrimson)"/>
+                            <circle cx="261" cy="123" r="2.6" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="275" cy="139" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="272.5" cy="136.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="253" cy="140" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="250.5" cy="137.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+
+                            <circle cx="180" cy="134" r="11.5" fill="url(#berryCrimson)"/>
+                            <circle cx="176.5" cy="130.5" r="3" fill="#ffffff" opacity="0.82"/>
+                            <circle cx="166" cy="146" r="10.5" fill="url(#berryCrimson)"/>
+                            <circle cx="163" cy="143" r="2.6" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="194" cy="146" r="10.5" fill="url(#berryCrimson)"/>
+                            <circle cx="191" cy="143" r="2.6" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="180" cy="157" r="10" fill="url(#berryCrimson)"/>
+                            <circle cx="177" cy="154" r="2.5" fill="#ffffff" opacity="0.75"/>
+
+                            <circle cx="132" cy="176" r="10" fill="url(#berryCrimson)"/>
+                            <circle cx="129" cy="173" r="2.5" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="120" cy="189" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="117.5" cy="186.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="144" cy="189" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="141.5" cy="186.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+
+                            <circle cx="228" cy="176" r="10" fill="url(#berryCrimson)"/>
+                            <circle cx="225" cy="173" r="2.5" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="240" cy="189" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="237.5" cy="186.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="216" cy="189" r="9" fill="url(#berryCrimson)"/>
+                            <circle cx="213.5" cy="186.5" r="2.2" fill="#ffffff" opacity="0.7"/>
+
+                            <circle cx="180" cy="204" r="11" fill="url(#berryCrimson)"/>
+                            <circle cx="176.5" cy="200.5" r="2.8" fill="#ffffff" opacity="0.8"/>
+                            <circle cx="167" cy="216" r="9.5" fill="url(#berryCrimson)"/>
+                            <circle cx="164" cy="213" r="2.4" fill="#ffffff" opacity="0.7"/>
+                            <circle cx="193" cy="216" r="9.5" fill="url(#berryCrimson)"/>
+                            <circle cx="190" cy="213" r="2.4" fill="#ffffff" opacity="0.7"/>
+                        </g>
+
+                        <g transform="translate(0, 8)">
+                            <path d="M174 265 L138 338 L156 330 L166 346 L180 272 Z" fill="url(#velvetRibbon)" stroke="url(#goldTrim)" stroke-width="1.4"/>
+                            <path d="M186 265 L222 338 L204 330 L194 346 L180 272 Z" fill="url(#velvetRibbon)" stroke="url(#goldTrim)" stroke-width="1.4"/>
+                            <path d="M176 262 C136 232 108 252 118 278 C126 296 158 282 176 268 Z" fill="url(#velvetRibbon)" stroke="url(#goldTrim)" stroke-width="1.6"/>
+                            <path d="M184 262 C224 232 252 252 242 278 C234 296 202 282 184 268 Z" fill="url(#velvetRibbon)" stroke="url(#goldTrim)" stroke-width="1.6"/>
+                            <rect x="170" y="253" width="20" height="22" rx="6" fill="url(#velvetRibbon)" stroke="url(#goldTrim)" stroke-width="1.8"/>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <article class="romantic-card">
+            <div class="letter-top">
+                <h2 class="letter-recipient" id="letterRecipientDisplay">Canım Sevgilim</h2>
+                <div class="wax-seal" aria-hidden="true">❤️</div>
+            </div>
+            <p class="letter-text" id="letterBodyDisplay">Ruhum, biriciğim... Tıpkı kokinanın kışın en soğuk günlerinde bile kıpkırmızı kalıp etrafına umut vermesi gibi, senin varlığın da benim hayatıma her gün yeniden bahar getiriyor. Gözlerinin içindeki o eşsiz ışıltı, gülüşündeki huzur ve kalbimin en güzel yerinde taşıdığım sevgin hiç solmasın. Yeni yılda ve ömrümün her anında en büyük şansım, en kıymetli yuvam hep sen ol...</p>
+            <div class="letter-bottom">
+                <span class="letter-signature" id="letterSenderDisplay">— Sevgilin</span>
+            </div>
+        </article>
+
+        <section class="legend-box" id="legendBox">
+            <button type="button" class="legend-btn" id="legendToggleBtn">
+                <span>🌿 Kokina Çiçeğinin Efsanesi Nedir?</span>
+                <span class="legend-arrow">▼</span>
+            </button>
+            <div class="legend-body">
+                Eski bir geleneğe göre yeni yıla girerken sevdiğine kokina hediye etmek, ona ömür boyu sürecek mutluluk, şans ve sarsılmaz bir sevgi dilemektir. Efsaneye göre hediye edilen kokina yaprakları ve kırmızı meyveleri bir sonraki yılbaşına kadar solmadan canlı kalırsa, o iki kalbin en saf dilekleri gerçek olur ve yuvaları huzurla dolarmış. Senin için hazırladığım bu kokina ise tıpkı sana olan sevgim gibi hiç solmayacak...
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const TRACKS = [
+                { id: 1,  artist: "Şebnem Ferah",        song: "Sil Baştan",              image: "gorseller/01.jpg", audio: "muzikler/01.mp3" },
+                { id: 2,  artist: "MODEL",                song: "Mey",                     image: "gorseller/02.jpg", audio: "muzikler/02.mp3" },
+                { id: 3,  artist: "Teoman",               song: "Sevdim Seni Bir Kere",    image: "gorseller/03.jpg", audio: "muzikler/03.mp3" },
+                { id: 4,  artist: "Duman",                song: "Bal",                     image: "gorseller/04.jpg", audio: "muzikler/04.mp3" },
+                { id: 5,  artist: "mor ve ötesi",         song: "Cambaz",                  image: "gorseller/05.jpg", audio: "muzikler/05.mp3" },
+                { id: 6,  artist: "Gripin",               song: "Aşk Nerden Nereye",       image: "gorseller/06.jpg", audio: "muzikler/06.mp3" },
+                { id: 7,  artist: "Göksel",               song: "Sen Orda Yoksun",         image: "gorseller/07.jpg", audio: "muzikler/07.mp3" },
+                { id: 8,  artist: "Hayko Cepkin",         song: "Dans Et",                 image: "gorseller/08.jpg", audio: "muzikler/08.mp3" },
+                { id: 9,  artist: "Pinhani",              song: "Sevmekten Usanmam",       image: "gorseller/09.jpg", audio: "muzikler/09.mp3" },
+                { id: 10, artist: "Emre Aydın",           song: "Belki Bir Gün Özlersin",  image: "gorseller/10.jpg", audio: "muzikler/10.mp3" },
+                { id: 11, artist: "PERA",                 song: "Sensiz Ben",              image: "gorseller/11.jpg", audio: "muzikler/11.mp3" },
+                { id: 12, artist: "Seksendört",           song: "Aklımı Geri Ver",         image: "gorseller/12.jpg", audio: "muzikler/12.mp3" },
+                { id: 13, artist: "Barış Akarsu",         song: "Islak Islak",             image: "gorseller/13.jpg", audio: "muzikler/13.mp3" },
+                { id: 14, artist: "Can Ozan",             song: "Öyle Kolay Aşık Olmam",   image: "gorseller/14.jpg", audio: "muzikler/14.mp3" },
+                { id: 15, artist: "Sertab Erener",        song: "Olsun",                   image: "gorseller/15.jpg", audio: "muzikler/15.mp3" },
+                { id: 16, artist: "Coldplay",             song: "Yellow",                  image: "gorseller/16.jpg", audio: "muzikler/16.mp3" },
+                { id: 17, artist: "Linkin Park",          song: "Numb",                    image: "gorseller/17.jpg", audio: "muzikler/17.mp3" },
+                { id: 18, artist: "Radiohead",            song: "Let Down",                image: "gorseller/18.jpg", audio: "muzikler/18.mp3" },
+                { id: 19, artist: "TV Girl",              song: "Lovers Rock",             image: "gorseller/19.jpg", audio: "muzikler/19.mp3" },
+                { id: 20, artist: "Mazzy Star",           song: "Fade Into You",           image: "gorseller/20.jpg", audio: "muzikler/20.mp3" },
+                { id: 21, artist: "Tom Odell",            song: "When I Close My Eyes",    image: "gorseller/21.jpg", audio: "muzikler/21.mp3" },
+                { id: 22, artist: "Lord Huron",           song: "The Night We Met",        image: "gorseller/22.jpg", audio: "muzikler/22.mp3" },
+                { id: 23, artist: "Pixies",               song: "Where Is My Mind?",       image: "gorseller/23.jpg", audio: "muzikler/23.mp3" },
+                { id: 24, artist: "Tame Impala",          song: "Let It Happen",           image: "gorseller/24.jpg", audio: "muzikler/24.mp3" },
+                { id: 25, artist: "Billie Eilish",        song: "WILDFLOWER",              image: "gorseller/25.jpg", audio: "muzikler/25.mp3" },
+                { id: 26, artist: "Harry Styles",         song: "Sign of the Times",       image: "gorseller/26.jpg", audio: "muzikler/26.mp3" },
+                { id: 27, artist: "Patrick Watson",       song: "Je te laisserai des mots", image: "gorseller/27.jpg", audio: "muzikler/27.mp3" },
+                { id: 28, artist: "Keane",                song: "Somewhere Only We Know",  image: "gorseller/28.jpg", audio: "muzikler/28.mp3" },
+                { id: 29, artist: "Alphaville",           song: "Forever Young",           image: "gorseller/29.jpg", audio: "muzikler/29.mp3" },
+                { id: 30, artist: "ABBA",                 song: "The Winner Takes It All", image: "gorseller/30.jpg", audio: "muzikler/30.mp3" }
+            ];
+
+            let currentTrackIndex = 0;
+            let isSeeking = false;
+            let transitionTimer = null;
+            let userIntendedPlay = false;
+
+            const swipeStage = document.getElementById('swipeStage');
+            const trackImage = document.getElementById('trackImage');
+            const imagePlaceholder = document.getElementById('imagePlaceholder');
+            const placeholderIndex = document.getElementById('placeholderIndex');
+            const placeholderSong = document.getElementById('placeholderSong');
+            const placeholderArtist = document.getElementById('placeholderArtist');
+            const trackArtist = document.getElementById('trackArtist');
+            const trackSong = document.getElementById('trackSong');
+            const trackCounter = document.getElementById('trackCounter');
+            const currentTimeLabel = document.getElementById('currentTimeLabel');
+            const durationLabel = document.getElementById('durationLabel');
+            const seekBar = document.getElementById('seekBar');
+            const prevBtn = document.getElementById('prevBtn');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const audioPlayer = document.getElementById('audioPlayer');
+
+            const playlistOpenBtn = document.getElementById('playlistOpenBtn');
+            const playlistCloseBtn = document.getElementById('playlistCloseBtn');
+            const playlistBackdrop = document.getElementById('playlistBackdrop');
+            const playlistDrawer = document.getElementById('playlistDrawer');
+            const playlistItems = document.getElementById('playlistItems');
+
+            const bouquetTrigger = document.getElementById('bouquetTrigger');
+            const bouquetStage = document.getElementById('bouquetStage');
+            const legendBox = document.getElementById('legendBox');
+            const legendToggleBtn = document.getElementById('legendToggleBtn');
+
+            function formatTime(sec) {
+                if (!isFinite(sec) || sec < 0) return '0:00';
+                const total = Math.floor(sec);
+                const mins = Math.floor(total / 60);
+                const secs = total % 60;
+                return mins + ':' + (secs < 10 ? '0' : '') + secs;
+            }
+
+            function safePlayAudio() {
+                if (!audioPlayer.getAttribute('src')) return;
+                userIntendedPlay = true;
+                const playPromise = audioPlayer.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(function () {});
+                }
+            }
+
+            function safePauseAudio() {
+                userIntendedPlay = false;
+                audioPlayer.pause();
+            }
+
+            function openPlaylistDrawer() {
+                playlistDrawer.classList.add('is-open');
+                playlistBackdrop.classList.add('is-open');
+                const activeRow = playlistItems.querySelector('.playlist-row.is-active');
+                if (activeRow) {
+                    activeRow.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            function closePlaylistDrawer() {
+                playlistDrawer.classList.remove('is-open');
+                playlistBackdrop.classList.remove('is-open');
+            }
+
+            function syncPlaylistActiveState() {
+                const rows = playlistItems.querySelectorAll('.playlist-row');
+                const isPlaying = !audioPlayer.paused && Boolean(audioPlayer.getAttribute('src'));
+                rows.forEach(function (row, idx) {
+                    const isCurrent = idx === currentTrackIndex;
+                    row.classList.toggle('is-active', isCurrent);
+                    const iconEl = row.querySelector('.playlist-state-icon');
+                    if (iconEl) {
+                        iconEl.textContent = isCurrent ? (isPlaying ? '♪' : '▶') : '';
+                    }
+                });
+            }
+
+            function buildPlaylistDrawer() {
+                const fragment = document.createDocumentFragment();
+                TRACKS.forEach(function (track, idx) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'playlist-row';
+
+                    const numSpan = document.createElement('span');
+                    numSpan.className = 'playlist-num';
+                    numSpan.textContent = String(idx + 1).padStart(2, '0');
+
+                    const infoDiv = document.createElement('div');
+                    infoDiv.className = 'playlist-track-info';
+
+                    const songDiv = document.createElement('div');
+                    songDiv.className = 'playlist-track-song';
+                    songDiv.textContent = track.song;
+
+                    const artistDiv = document.createElement('div');
+                    artistDiv.className = 'playlist-track-artist';
+                    artistDiv.textContent = track.artist;
+
+                    const stateSpan = document.createElement('span');
+                    stateSpan.className = 'playlist-state-icon';
+                    stateSpan.setAttribute('aria-hidden', 'true');
+
+                    infoDiv.appendChild(songDiv);
+                    infoDiv.appendChild(artistDiv);
+                    btn.appendChild(numSpan);
+                    btn.appendChild(infoDiv);
+                    btn.appendChild(stateSpan);
+
+                    btn.addEventListener('click', function () {
+                        loadTrack(idx, true);
+                        closePlaylistDrawer();
+                    });
+
+                    fragment.appendChild(btn);
+                });
+                playlistItems.appendChild(fragment);
+                syncPlaylistActiveState();
+            }
+
+            function updateMediaSessionMetadata(track) {
+                if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+                try {
+                    const artworkList = track.image
+                        ? [
+                            { src: track.image, sizes: '96x96', type: 'image/jpeg' },
+                            { src: track.image, sizes: '192x192', type: 'image/jpeg' },
+                            { src: track.image, sizes: '512x512', type: 'image/jpeg' }
+                        ]
+                        : [];
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                        title: track.song,
+                        artist: track.artist,
+                        album: 'Çiçekler Yasak, Sevmek Değil... ❤️',
+                        artwork: artworkList
+                    });
+                } catch (e) {}
+            }
+
+            function syncMediaSessionPosition() {
+                if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
+                if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                    try {
+                        navigator.mediaSession.setPositionState({
+                            duration: audioPlayer.duration,
+                            playbackRate: audioPlayer.playbackRate || 1,
+                            position: Math.min(audioPlayer.currentTime || 0, audioPlayer.duration)
+                        });
+                    } catch (e) {}
+                }
+            }
+
+            function loadTrack(index, autoPlay) {
+                currentTrackIndex = ((index % TRACKS.length) + TRACKS.length) % TRACKS.length;
+                const track = TRACKS[currentTrackIndex];
+
+                if (transitionTimer) clearTimeout(transitionTimer);
+                swipeStage.classList.add('is-transitioning');
+                transitionTimer = setTimeout(function () {
+                    swipeStage.classList.remove('is-transitioning');
+                }, 160);
+
+                trackArtist.textContent = track.artist;
+                trackSong.textContent = track.song;
+                trackCounter.textContent = (currentTrackIndex + 1) + ' / ' + TRACKS.length;
+
+                placeholderIndex.textContent = 'GÖRSEL ' + (currentTrackIndex + 1) + ' / ' + TRACKS.length;
+                placeholderSong.textContent = track.song;
+                placeholderArtist.textContent = track.artist;
+
+                if (track.image) {
+                    imagePlaceholder.classList.remove('visible');
+                    trackImage.src = track.image;
+                    trackImage.alt = track.artist + ' - ' + track.song;
+                } else {
+                    trackImage.removeAttribute('src');
+                    imagePlaceholder.classList.add('visible');
+                }
+
+                seekBar.value = 0;
+                currentTimeLabel.textContent = '0:00';
+                durationLabel.textContent = '0:00';
+
+                if (track.audio) {
+                    userIntendedPlay = Boolean(autoPlay);
+                    audioPlayer.src = track.audio;
+                    audioPlayer.load();
+                    if (autoPlay) {
+                        safePlayAudio();
+                    }
+                } else {
+                    userIntendedPlay = false;
+                    audioPlayer.removeAttribute('src');
+                }
+
+                syncPlaylistActiveState();
+                updateMediaSessionMetadata(track);
+            }
+
+            trackImage.addEventListener('load', function () {
+                if (trackImage.getAttribute('src')) {
+                    imagePlaceholder.classList.remove('visible');
+                }
+            });
+
+            trackImage.addEventListener('error', function () {
+                imagePlaceholder.classList.add('visible');
+            });
+
+            function togglePlayPause() {
+                if (!audioPlayer.getAttribute('src')) return;
+                if (audioPlayer.paused) {
+                    safePlayAudio();
+                } else {
+                    safePauseAudio();
+                }
+            }
+
+            audioPlayer.addEventListener('play', function () {
+                userIntendedPlay = true;
+                playPauseBtn.textContent = '⏸';
+                syncPlaylistActiveState();
+                syncMediaSessionPosition();
+                if ('mediaSession' in navigator) {
+                    navigator.mediaSession.playbackState = 'playing';
+                }
+            });
+
+            audioPlayer.addEventListener('pause', function () {
+                playPauseBtn.textContent = '▶';
+                syncPlaylistActiveState();
+                if ('mediaSession' in navigator) {
+                    navigator.mediaSession.playbackState = 'paused';
+                }
+                if (userIntendedPlay && audioPlayer.getAttribute('src') && !audioPlayer.ended) {
+                    setTimeout(function () {
+                        if (userIntendedPlay && audioPlayer.paused && !audioPlayer.ended) {
+                            audioPlayer.play().catch(function () {});
+                        }
+                    }, 180);
+                }
+            });
+
+            audioPlayer.addEventListener('loadedmetadata', function () {
+                seekBar.max = isFinite(audioPlayer.duration) ? audioPlayer.duration : 100;
+                durationLabel.textContent = formatTime(audioPlayer.duration);
+                syncMediaSessionPosition();
+            });
+
+            audioPlayer.addEventListener('timeupdate', function () {
+                if (!isSeeking && isFinite(audioPlayer.duration)) {
+                    seekBar.max = audioPlayer.duration;
+                    seekBar.value = audioPlayer.currentTime;
+                }
+                currentTimeLabel.textContent = formatTime(audioPlayer.currentTime);
+                if (isFinite(audioPlayer.duration)) {
+                    durationLabel.textContent = formatTime(audioPlayer.duration);
+                }
+            });
+
+            audioPlayer.addEventListener('ended', function () {
+                loadTrack(currentTrackIndex + 1, true);
+            });
+
+            seekBar.addEventListener('input', function () {
+                isSeeking = true;
+                currentTimeLabel.textContent = formatTime(parseFloat(seekBar.value));
+            });
+
+            seekBar.addEventListener('change', function () {
+                const targetTime = parseFloat(seekBar.value);
+                if (isFinite(targetTime) && audioPlayer.getAttribute('src')) {
+                    audioPlayer.currentTime = targetTime;
+                    syncMediaSessionPosition();
+                }
+                isSeeking = false;
+            });
+
+            prevBtn.addEventListener('click', function () {
+                const wasPlaying = !audioPlayer.paused || userIntendedPlay;
+                loadTrack(currentTrackIndex - 1, wasPlaying);
+            });
+
+            nextBtn.addEventListener('click', function () {
+                const wasPlaying = !audioPlayer.paused || userIntendedPlay;
+                loadTrack(currentTrackIndex + 1, wasPlaying);
+            });
+
+            playPauseBtn.addEventListener('click', togglePlayPause);
+
+            playlistOpenBtn.addEventListener('click', openPlaylistDrawer);
+            playlistCloseBtn.addEventListener('click', closePlaylistDrawer);
+            playlistBackdrop.addEventListener('click', closePlaylistDrawer);
+
+            document.addEventListener('visibilitychange', function () {
+                if (userIntendedPlay && audioPlayer.getAttribute('src') && audioPlayer.paused && !audioPlayer.ended) {
+                    setTimeout(function () {
+                        if (userIntendedPlay && audioPlayer.paused && !audioPlayer.ended) {
+                            audioPlayer.play().catch(function () {});
+                        }
+                    }, 120);
+                }
+            });
+
+            let pointerStartX = null;
+            let pointerStartY = null;
+
+            swipeStage.addEventListener('touchstart', function (e) {
+                if (!e.touches || e.touches.length === 0) return;
+                pointerStartX = e.touches[0].clientX;
+                pointerStartY = e.touches[0].clientY;
+            }, { passive: true });
+
+            swipeStage.addEventListener('touchend', function (e) {
+                if (pointerStartX === null || !e.changedTouches || e.changedTouches.length === 0) return;
+                const dx = e.changedTouches[0].clientX - pointerStartX;
+                const dy = e.changedTouches[0].clientY - pointerStartY;
+                pointerStartX = null;
+                pointerStartY = null;
+
+                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                    const wasPlaying = !audioPlayer.paused || userIntendedPlay;
+                    if (dx > 0) {
+                        loadTrack(currentTrackIndex + 1, wasPlaying);
+                    } else {
+                        loadTrack(currentTrackIndex - 1, wasPlaying);
+                    }
+                }
+            }, { passive: true });
+
+            swipeStage.addEventListener('mousedown', function (e) {
+                pointerStartX = e.clientX;
+            });
+
+            window.addEventListener('mouseup', function (e) {
+                if (pointerStartX === null) return;
+                const dx = e.clientX - pointerStartX;
+                pointerStartX = null;
+
+                if (Math.abs(dx) > 55) {
+                    const wasPlaying = !audioPlayer.paused || userIntendedPlay;
+                    if (dx > 0) {
+                        loadTrack(currentTrackIndex + 1, wasPlaying);
+                    } else {
+                        loadTrack(currentTrackIndex - 1, wasPlaying);
+                    }
+                }
+            });
+
+            if ('mediaSession' in navigator) {
+                try {
+                    navigator.mediaSession.setActionHandler('play', function () {
+                        safePlayAudio();
+                    });
+                    navigator.mediaSession.setActionHandler('pause', function () {
+                        safePauseAudio();
+                    });
+                    navigator.mediaSession.setActionHandler('previoustrack', function () {
+                        loadTrack(currentTrackIndex - 1, true);
+                    });
+                    navigator.mediaSession.setActionHandler('nexttrack', function () {
+                        loadTrack(currentTrackIndex + 1, true);
+                    });
+                    navigator.mediaSession.setActionHandler('seekto', function (details) {
+                        if (typeof details.seekTime === 'number' && isFinite(details.seekTime)) {
+                            audioPlayer.currentTime = details.seekTime;
+                            syncMediaSessionPosition();
+                        }
+                    });
+                } catch (e) {}
+            }
+
+            function spawnHeartAndBerryBurst(originX, originY) {
+                const particlePool = [
+                    { type: 'emoji', val: '❤️' },
+                    { type: 'emoji', val: '💖' },
+                    { type: 'emoji', val: '💕' },
+                    { type: 'emoji', val: '💗' },
+                    { type: 'emoji', val: '💓' },
+                    { type: 'emoji', val: '💝' },
+                    { type: 'emoji', val: '🌹' },
+                    { type: 'emoji', val: '🌸' },
+                    { type: 'emoji', val: '✨' },
+                    { type: 'emoji', val: '🌟' },
+                    { type: 'berry', val: '' },
+                    { type: 'spark', val: '' }
+                ];
+
+                const count = 24;
+                const fragment = document.createDocumentFragment();
+
+                for (let i = 0; i < count; i++) {
+                    const item = particlePool[Math.floor(Math.random() * particlePool.length)];
+                    const el = document.createElement('span');
+                    el.className = 'flying-particle';
+
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+                    const distance = 70 + Math.random() * 155;
+                    const dx = Math.cos(angle) * distance;
+                    const dy = Math.sin(angle) * distance - (35 + Math.random() * 70);
+                    const rot = (Math.random() - 0.5) * 320;
+                    const duration = (1.05 + Math.random() * 0.6).toFixed(2) + 's';
+
+                    el.style.setProperty('--x0', originX + 'px');
+                    el.style.setProperty('--y0', originY + 'px');
+                    el.style.setProperty('--dx', dx.toFixed(1) + 'px');
+                    el.style.setProperty('--dy', dy.toFixed(1) + 'px');
+                    el.style.setProperty('--rot', rot.toFixed(0) + 'deg');
+                    el.style.setProperty('--dur', duration);
+
+                    if (item.type === 'emoji') {
+                        el.textContent = item.val;
+                        el.style.fontSize = (16 + Math.floor(Math.random() * 13)) + 'px';
+                    } else if (item.type === 'berry') {
+                        const size = 9 + Math.floor(Math.random() * 6);
+                        el.style.width = size + 'px';
+                        el.style.height = size + 'px';
+                        el.style.borderRadius = '50%';
+                        el.style.background = 'radial-gradient(circle at 30% 30%, #ff8598, #d81b34 65%, #750414)';
+                        el.style.boxShadow = '0 0 8px rgba(255, 46, 76, 0.7)';
+                    } else {
+                        const size = 6 + Math.floor(Math.random() * 5);
+                        el.style.width = size + 'px';
+                        el.style.height = size + 'px';
+                        el.style.borderRadius = '50%';
+                        el.style.background = '#fae6ad';
+                        el.style.boxShadow = '0 0 10px #e5c374';
+                    }
+
+                    fragment.appendChild(el);
+
+                    setTimeout(function () {
+                        if (el && el.parentNode) {
+                            el.parentNode.removeChild(el);
+                        }
+                    }, 1750);
+                }
+
+                document.body.appendChild(fragment);
+            }
+
+            function triggerBouquetMagic(event) {
+                if (event) event.stopPropagation();
+
+                if (bouquetTrigger && bouquetStage) {
+                    bouquetTrigger.classList.remove('pop-anim');
+                    bouquetStage.classList.remove('is-glowing');
+                    void bouquetTrigger.offsetWidth;
+                    bouquetTrigger.classList.add('pop-anim');
+                    bouquetStage.classList.add('is-glowing');
+
+                    setTimeout(function () {
+                        bouquetStage.classList.remove('is-glowing');
+                    }, 480);
+                }
+
+                const rect = bouquetTrigger.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height * 0.42;
+
+                let clickX = centerX;
+                let clickY = centerY;
+
+                if (event && typeof event.clientX === 'number' && event.clientX > 0) {
+                    clickX = event.clientX;
+                    clickY = event.clientY;
+                } else if (event && event.touches && event.touches.length > 0) {
+                    clickX = event.touches[0].clientX;
+                    clickY = event.touches[0].clientY;
+                }
+
+                spawnHeartAndBerryBurst(clickX, clickY);
+                if (Math.hypot(clickX - centerX, clickY - centerY) > 35) {
+                    spawnHeartAndBerryBurst(centerX, centerY);
+                }
+            }
+
+            if (bouquetTrigger) {
+                bouquetTrigger.addEventListener('click', triggerBouquetMagic);
+                bouquetTrigger.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        triggerBouquetMagic(e);
+                    }
+                });
+            }
+
+            if (legendToggleBtn && legendBox) {
+                legendToggleBtn.addEventListener('click', function () {
+                    legendBox.classList.toggle('is-open');
+                });
+            }
+
+            function initAmbientCanvas() {
+                const canvas = document.getElementById('ambientCanvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                let w = window.innerWidth;
+                let h = window.innerHeight;
+                canvas.width = w;
+                canvas.height = h;
+
+                let rafId = null;
+                let lastTime = 0;
+
+                const motes = [];
+                for (let i = 0; i < 24; i++) {
+                    motes.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: 0.9 + Math.random() * 1.8,
+                        vx: (Math.random() - 0.5) * 0.22,
+                        vy: -0.15 - Math.random() * 0.3,
+                        alpha: 0.2 + Math.random() * 0.45,
+                        isRed: i % 5 === 0
+                    });
+                }
+
+                function resize() {
+                    w = canvas.width = window.innerWidth;
+                    h = canvas.height = window.innerHeight;
+                }
+
+                function drawFrame(now) {
+                    if (document.hidden) {
+                        rafId = null;
+                        return;
+                    }
+                    if (now - lastTime >= 28) {
+                        lastTime = now;
+                        ctx.clearRect(0, 0, w, h);
+                        for (let i = 0; i < motes.length; i++) {
+                            const m = motes[i];
+                            m.x += m.vx;
+                            m.y += m.vy;
+
+                            if (m.y < -10) {
+                                m.y = h + 10;
+                                m.x = Math.random() * w;
+                            }
+                            if (m.x < -10) m.x = w + 10;
+                            if (m.x > w + 10) m.x = -10;
+
+                            ctx.beginPath();
+                            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                            ctx.fillStyle = m.isRed
+                                ? 'rgba(227, 18, 45, ' + m.alpha + ')'
+                                : 'rgba(250, 230, 173, ' + m.alpha + ')';
+                            ctx.fill();
+                        }
+                    }
+                    rafId = requestAnimationFrame(drawFrame);
+                }
+
+                window.addEventListener('resize', resize, { passive: true });
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden && !rafId) {
+                        rafId = requestAnimationFrame(drawFrame);
+                    }
+                });
+
+                rafId = requestAnimationFrame(drawFrame);
+            }
+
+            initAmbientCanvas();
+            buildPlaylistDrawer();
+            loadTrack(0, false);
+        })();
+    </script>
+</body>
+</html>
